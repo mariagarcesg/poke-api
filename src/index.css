@@ -1,0 +1,1779 @@
+/* Paleta Pokébola: página blanca, tarjetas rojas, detalles en negro. */
+:root {
+  --bg: #f4fbf8;
+  --surface: #ee1515;
+  --surface-oscuro: #c60e0e;
+  --border: #111111;
+  --text: #111111;
+  --muted: #5b5b5b;
+  --accent: #111111;
+  /* Texto e hilos finos que van encima del rojo de las tarjetas. */
+  --sobre-rojo: #ffffff;
+  --sobre-rojo-tenue: rgba(255, 255, 255, 0.75);
+  /* Master Ball: se usa en las tarjetas marcadas como favoritas. */
+  --master: #6b5b9e;
+  --master-punto: #e8478b;
+  /* Carcasa y pantalla de la Pokédex del modal. */
+  --pokedex: #d02b2b;
+  --pokedex-oscuro: #9e1c1c;
+  --lcd: #a9d96b;
+  /* Pantalla del Pokémon: verde Game Boy tirando a azul. */
+  --gb: #7fc4ad;
+  --gb-rejilla: rgba(8, 48, 42, 0.18);
+  /* Grosor del marco de bosque. El contenido se separa de él con --hueco-h,
+     así que basta cambiar estas tres para reajustar todo el layout. */
+  --marco: 64px;
+  --hueco-h: 1.25rem;
+  --hueco-v: 2rem;
+}
+
+/* Tablet: el marco estorba más de lo que decora. */
+@media (max-width: 760px) {
+  :root {
+    --marco: 32px;
+    --hueco-h: 1rem;
+    --hueco-v: 1.5rem;
+  }
+}
+
+/* Móvil: el marco se reduce al mínimo para no comerse el contenido. */
+@media (max-width: 520px) {
+  :root {
+    --marco: 16px;
+    --hueco-h: 0.75rem;
+    --hueco-v: 1rem;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  /* Lluvia de puntos verde agua. Cada capa es una rejilla con su propio
+     tamaño de baldosa; al superponerlas con tamaños que no son múltiplos
+     entre sí, la repetición deja de notarse. */
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 15% 22%, rgba(80, 176, 150, 0.5) 0, rgba(80, 176, 150, 0) 11px),
+    radial-gradient(circle at 72% 12%, rgba(80, 176, 150, 0.38) 0, rgba(80, 176, 150, 0) 7px),
+    radial-gradient(circle at 45% 68%, rgba(80, 176, 150, 0.42) 0, rgba(80, 176, 150, 0) 13px),
+    radial-gradient(circle at 88% 78%, rgba(80, 176, 150, 0.32) 0, rgba(80, 176, 150, 0) 6px),
+    radial-gradient(circle at 30% 55%, rgba(127, 196, 173, 0.45) 0, rgba(127, 196, 173, 0) 9px),
+    radial-gradient(circle at 62% 35%, rgba(127, 196, 173, 0.34) 0, rgba(127, 196, 173, 0) 5px),
+    radial-gradient(circle at 8% 84%, rgba(127, 196, 173, 0.4) 0, rgba(127, 196, 173, 0) 10px),
+    radial-gradient(circle at 50% 10%, rgba(80, 176, 150, 0.34) 0, rgba(80, 176, 150, 0) 4px),
+    radial-gradient(circle at 20% 42%, rgba(80, 176, 150, 0.3) 0, rgba(80, 176, 150, 0) 3px),
+    radial-gradient(circle at 82% 58%, rgba(80, 176, 150, 0.32) 0, rgba(80, 176, 150, 0) 5px);
+  background-size: 337px 337px, 337px 337px, 337px 337px, 337px 337px,
+    251px 251px, 251px 251px, 251px 251px, 173px 173px, 173px 173px, 173px 173px;
+  /* La tapa inclinada de la pokébola se sale unos píxeles del ancho de la
+     rejilla: sin esto aparecería una barra de desplazamiento horizontal. */
+  overflow-x: hidden;
+}
+
+/* Marco de arboleda recortada del mapa, fijo al borde de la ventana. */
+.marco {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  /* Solo los laterales: arriba y abajo van a cero. */
+  border: 0 solid transparent;
+  border-inline-width: var(--marco);
+  border-image: url('/marco-bosque.png') 64 round;
+  /* Sin esto el navegador suaviza los píxeles al ajustar las baldosas. */
+  image-rendering: pixelated;
+}
+
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--hueco-v) calc(var(--marco) + var(--hueco-h)) 3rem;
+}
+
+.busqueda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  /* Arriba a la derecha, bajo la barra de sesión. */
+  justify-content: flex-end;
+  margin-bottom: 2rem;
+}
+
+/* Estilo base compartido por el buscador y el formulario de login. */
+input {
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+input:focus {
+  outline: 2px solid var(--surface);
+  outline-offset: 1px;
+}
+
+button {
+  padding: 0.7rem 1.3rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--border);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.busqueda input {
+  width: 100%;
+}
+
+/* Ancla del botón de limpiar, que va dentro del input. */
+.campo-busqueda {
+  position: relative;
+  width: min(280px, 60vw);
+}
+
+/* Hueco a la derecha para que el texto no pase por debajo de la ✕. */
+.campo-busqueda input {
+  padding-right: 2.2rem;
+}
+
+.limpiar-busqueda {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.limpiar-busqueda:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+/* Ancho reservado: el reloj aparece sin desplazar el input. */
+.estado-busqueda {
+  width: 1.2rem;
+  text-align: center;
+}
+
+.aviso-resultados {
+  margin-top: 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.icono-pokegear {
+  width: 58px;
+  height: auto;
+  align-self: center;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
+}
+
+/* --- Login --- */
+
+.login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem calc(var(--marco) + var(--hueco-h));
+}
+
+.login-card {
+  background: var(--surface);
+  border: 3px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  width: min(380px, 100%);
+  text-align: center;
+  color: var(--sobre-rojo);
+}
+
+.login-subtitulo {
+  color: var(--sobre-rojo-tenue);
+  margin-bottom: 1.75rem;
+}
+
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.login label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--sobre-rojo);
+}
+
+/* Dentro de la tarjeta roja el botón se invierte: negro sobre rojo. */
+.login button:hover:not(:disabled) {
+  background: #ffffff;
+  color: var(--border);
+}
+
+/* El rojo de error no se ve sobre la tarjeta roja: va en una píldora negra. */
+.login .error {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+  color: #ffffff;
+  background: var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.8rem;
+}
+
+/* --- Barra de sesión --- */
+
+.sesion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.15rem;
+  margin-bottom: 1.75rem;
+  background: var(--surface);
+  border: 3px solid var(--border);
+  border-radius: 14px;
+  font-size: 0.9rem;
+  color: var(--sobre-rojo-tenue);
+}
+
+.sesion strong {
+  color: var(--sobre-rojo);
+}
+
+/* Sobre el rojo el botón se invierte: contorno claro y relleno al pasar. */
+.sesion .btn-salir {
+  color: var(--sobre-rojo);
+}
+
+.sesion .btn-salir:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--border);
+}
+
+.resultado {
+  display: flex;
+  justify-content: center;
+}
+
+.resultado-busqueda {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.resultado .card {
+  width: min(320px, 100%);
+}
+
+/* --- Favoritos --- */
+
+/* Vive fuera de la ficha, pegado al borde de la tarjeta, y solo se puede
+   pulsar cuando la bola está abierta. */
+.btn-favorito {
+  position: absolute;
+  top: 2%;
+  left: 2%;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: #ffffff;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease 0.1s, transform 0.15s ease;
+}
+
+.card:hover .btn-favorito,
+.card:focus-within .btn-favorito,
+.card.abierta .btn-favorito {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.btn-favorito.activo {
+  color: var(--border);
+}
+
+.btn-favorito:hover:not(:disabled) {
+  background: #ffffff;
+  color: var(--surface);
+  transform: scale(1.15);
+}
+
+/* --- Filtro por tipo --- */
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.filtro {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.8rem 0.35rem 0.5rem;
+  background: transparent;
+  border: 2px solid var(--border);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.filtro img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  /* Pixel art: nada de suavizado al escalar. */
+  image-rendering: pixelated;
+}
+
+/* Apagado mientras no está activo. */
+.filtro:not(.activo) img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.filtro:hover:not(:disabled) {
+  background: transparent;
+  border-color: var(--surface);
+}
+
+.filtro:hover:not(.activo) img {
+  filter: none;
+  opacity: 1;
+}
+
+.filtro.activo {
+  background: var(--surface);
+  border-color: var(--border);
+  color: #ffffff;
+}
+
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.pestanas button {
+  background: transparent;
+  border: 2px solid var(--border);
+  color: var(--text);
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.pestanas button.activa {
+  background: var(--surface);
+  border-color: var(--border);
+  color: #ffffff;
+}
+
+.pestanas button:hover:not(.activa) {
+  background: var(--border);
+  color: #ffffff;
+}
+
+.vacio {
+  color: var(--muted);
+  text-align: center;
+  padding: 2.5rem 1rem;
+}
+
+/* Comparten la fila con las pestañas, pero alineados al otro extremo. */
+.acciones {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* --- Interruptor "Mostrar todo" --- */
+
+/* Gana a `.pestanas button.activa`: el switch no cambia de fondo al
+   encenderse, el estado lo comunica la perilla. */
+.pestanas .acciones button.switch,
+.pestanas .acciones button.switch.activa {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: transparent;
+  color: var(--text);
+}
+
+.pestanas .acciones button.switch:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.switch-texto {
+  line-height: 1;
+}
+
+/* Medidas encajadas: pista 44px con borde de 2 deja 40px por dentro;
+   la perilla ocupa 22px y respira 1px a cada lado, así que recorre 16px. */
+.switch-pista {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: #d8d8d8;
+  /* Hundido: sombra interior arriba y luz reflejada abajo. */
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+  transition: background 0.2s ease;
+}
+
+.switch.activa .switch-pista {
+  background: var(--surface);
+}
+
+.switch-perilla {
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  /* Brillo de esfera: el punto claro arriba a la izquierda hace de reflejo. */
+  background:
+    radial-gradient(circle at 32% 28%, #ffffff 0, #f2f2f2 42%, #c9c9c9 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transform: translateY(-50%);
+  transition: transform 0.2s ease;
+}
+
+.switch.activa .switch-perilla {
+  transform: translate(16px, -50%);
+}
+
+/* El foco lo marca la pista, que es la parte que representa el control. */
+.pestanas .acciones button.switch:focus-visible {
+  outline: none;
+}
+
+.switch:focus-visible .switch-pista {
+  outline: 3px solid var(--master);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-pista,
+  .switch-perilla {
+    transition: none;
+  }
+}
+
+/* --- Comparador --- */
+
+.comparador {
+  margin-bottom: 2rem;
+  padding: 1rem 1.15rem 1.25rem;
+  border: 3px solid var(--border);
+  border-radius: 16px;
+}
+
+.comparador-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.comparador-cuenta {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-right: auto;
+}
+
+.comparador-vacio {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.comparador-tabla {
+  display: grid;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.comparador-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  text-align: center;
+}
+
+/* Con tres columnas en un móvil, 92px fijos desbordarían la tabla. */
+.comparador-col img {
+  width: min(92px, 100%);
+  aspect-ratio: 1;
+  height: auto;
+  object-fit: contain;
+}
+
+.comparador-nombre {
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+
+.comparador-col .tipos {
+  justify-content: center;
+  margin: 0.35rem 0 0.5rem;
+}
+
+.comparador-quitar {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.75rem;
+  border-radius: 999px;
+}
+
+.comparador-etiqueta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.comparador-valor {
+  display: grid;
+  grid-template-columns: 1fr 30px;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.comparador-valor.total {
+  grid-template-columns: 1fr;
+  font-weight: 700;
+}
+
+/* Mejor valor de la fila. */
+.comparador-valor.mejor .stat-fill {
+  background: var(--surface);
+}
+
+.comparador-valor.mejor .stat-value {
+  color: var(--surface-oscuro);
+  font-weight: 700;
+}
+
+/* Tarjeta elegida para comparar. */
+.card.seleccionada::before {
+  content: '';
+  position: absolute;
+  inset: -6%;
+  z-index: 5;
+  border: 4px dashed var(--surface);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.card.abierta.seleccionada::before {
+  border-radius: 16px;
+}
+
+/* --- Catálogo --- */
+
+/* El mínimo se ata al ancho disponible: en móvil baja lo necesario para
+   que quepan dos columnas en vez de una sola gigante. */
+.catalogo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: 1.5rem;
+}
+
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.paginas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.paginacion .pagina {
+  min-width: 34px;
+  padding: 0.35rem 0.5rem;
+}
+
+.paginacion .pagina.activa {
+  background: var(--surface);
+  border-color: var(--border);
+  color: #ffffff;
+}
+
+.salto {
+  padding: 0 0.15rem;
+}
+
+/* Botón secundario: cerrar sesión, paginación y volver al catálogo. */
+.btn-salir,
+.btn-secundario,
+.paginacion button {
+  background: transparent;
+  border: 2px solid var(--border);
+  color: var(--text);
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.btn-salir:hover:not(:disabled),
+.btn-secundario:hover:not(:disabled),
+.paginacion button:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--border);
+  color: #ffffff;
+}
+
+.loading {
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.error {
+  color: var(--surface-oscuro);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+/* --- Modal "yo te elijo" --- */
+
+.modal-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(17, 17, 17, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: modal-fundido 0.18s ease;
+}
+
+/* Frase de apertura: pasa por encima de la Pokédex y se difumina. */
+.grito {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  pointer-events: none;
+  /* En una sola línea: el tamaño se ata al ancho para que siempre quepa. */
+  white-space: nowrap;
+  font-size: clamp(1rem, 5vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: #ffffff;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7), 0 0 40px rgba(0, 0, 0, 0.45);
+  animation: grito 2.1s ease forwards;
+}
+
+@keyframes grito {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+    filter: blur(6px);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.06);
+    filter: blur(0);
+  }
+  28% {
+    transform: scale(1);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+    filter: blur(12px);
+  }
+}
+
+/* --- La Pokédex abierta --- */
+
+.pokedex {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: min(900px, 96vw);
+  max-height: 92vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
+  animation: modal-entrada 0.28s ease;
+}
+
+.pokedex-izq,
+.pokedex-der {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.9rem;
+  background: var(--pokedex);
+  border: 4px solid var(--border);
+}
+
+.pokedex-izq {
+  border-right: none;
+  border-radius: 18px 4px 4px 18px;
+}
+
+/* El hueco de arriba deja sitio al botón de cerrar. */
+.pokedex-der {
+  border-left: none;
+  border-radius: 4px 18px 18px 4px;
+  padding-top: 2.6rem;
+}
+
+.bisagra {
+  width: 26px;
+  flex: none;
+  background: var(--pokedex-oscuro);
+  border: 4px solid var(--border);
+  border-radius: 6px;
+}
+
+.modal-cerrar {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.7rem;
+  z-index: 2;
+  padding: 0.15rem 0.5rem;
+  background: #ffffff;
+  border: 3px solid var(--border);
+  border-radius: 8px;
+  color: var(--border);
+  font-size: 0.95rem;
+}
+
+.modal-cerrar:hover:not(:disabled) {
+  background: var(--border);
+  border-color: var(--border);
+  color: #ffffff;
+}
+
+/* Lente azul y luces de la esquina superior izquierda. */
+.pokedex-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lente {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 4px solid var(--border);
+  background: radial-gradient(circle at 33% 28%, #a8dcff 0%, #3e8fdd 55%, #1c5fa8 100%);
+}
+
+.luz {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+}
+
+.luz-roja {
+  background: #e8484d;
+  margin-left: 0.35rem;
+}
+
+.luz-amarilla {
+  background: #f2d13c;
+}
+
+.luz-verde {
+  background: #57bf68;
+}
+
+/* Pantalla principal: el Pokémon. */
+.pantalla-marco {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.7rem 0.7rem 0.5rem;
+  background: #dedede;
+  border: 4px solid var(--border);
+  border-radius: 10px;
+}
+
+.pantalla-puntos {
+  display: flex;
+  justify-content: center;
+  gap: 0.9rem;
+}
+
+.pantalla-puntos span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: #e8484d;
+}
+
+.pantalla {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--gb);
+  border: 3px solid var(--border);
+  border-radius: 4px;
+}
+
+/* Rejilla de píxeles de la pantalla. Va en una capa aparte para que el
+   Pokémon, que se pinta encima, se siga viendo nítido. */
+.pantalla::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--gb-rejilla) 1px, transparent 1px),
+    linear-gradient(90deg, var(--gb-rejilla) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+.pantalla img {
+  position: relative;
+  z-index: 1;
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+}
+
+.pantalla-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.punto-rojo {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  background: #e8484d;
+}
+
+.rejilla {
+  width: 46px;
+  height: 14px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--border) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: auto;
+}
+
+.boton-negro {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1b1b1b;
+  border: 3px solid var(--border);
+}
+
+.boton-verde {
+  width: 84px;
+  height: 36px;
+  border-radius: 6px;
+  background: #57bf68;
+  border: 3px solid var(--border);
+}
+
+/* Cruceta: dos barras cruzadas. */
+.cruceta {
+  position: relative;
+  width: 46px;
+  height: 46px;
+}
+
+.cruceta::before,
+.cruceta::after {
+  content: '';
+  position: absolute;
+  background: #1b1b1b;
+  border-radius: 4px;
+}
+
+.cruceta::before {
+  left: 33%;
+  top: 0;
+  width: 34%;
+  height: 100%;
+}
+
+.cruceta::after {
+  top: 33%;
+  left: 0;
+  height: 34%;
+  width: 100%;
+}
+
+/* Pantalla verde: la ficha del Pokémon. */
+.pantalla-lcd {
+  padding: 0.85rem 1rem 1rem;
+  background: var(--lcd);
+  border: 4px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  text-align: left;
+}
+
+.lcd-frase {
+  font-size: clamp(1rem, 2.2vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.lcd-nombre {
+  text-transform: capitalize;
+}
+
+.lcd-id {
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.pantalla-lcd .stat-bar {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* Botonera decorativa del panel derecho. */
+.teclado {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.teclado span {
+  aspect-ratio: 1 / 0.8;
+  background: #5b8fd6;
+  border: 3px solid var(--border);
+  border-radius: 3px;
+}
+
+.fila-botones {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pastilla-verde,
+.pastilla-amarilla {
+  width: 62px;
+  height: 18px;
+  border-radius: 9px;
+  border: 3px solid var(--border);
+}
+
+.pastilla-verde {
+  background: #57bf68;
+}
+
+.pastilla-amarilla {
+  background: #f2d13c;
+}
+
+.duo {
+  display: flex;
+}
+
+.duo span {
+  width: 34px;
+  height: 24px;
+  background: #dedede;
+  border: 3px solid var(--border);
+}
+
+.duo span:first-child {
+  border-right: none;
+}
+
+.boton-amarillo {
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #f2c53c;
+  border: 3px solid var(--border);
+}
+
+.ranuras {
+  display: flex;
+  gap: 0.7rem;
+  margin-top: auto;
+}
+
+.ranuras span {
+  flex: 1;
+  height: 36px;
+  background: #2b2b2b;
+  border: 3px solid var(--border);
+  border-radius: 4px;
+}
+
+/* Apilada: en pantallas estrechas las dos tapas van una sobre otra. */
+@media (max-width: 760px) {
+  .pokedex {
+    flex-direction: column;
+  }
+
+  .pokedex-izq {
+    border-right: 4px solid var(--border);
+    border-bottom: none;
+    border-radius: 18px 18px 4px 4px;
+  }
+
+  .pokedex-der {
+    border-left: 4px solid var(--border);
+    border-top: none;
+    border-radius: 4px 4px 18px 18px;
+    padding-top: 0.9rem;
+  }
+
+  .bisagra {
+    width: auto;
+    height: 20px;
+  }
+
+  .pantalla {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@keyframes modal-fundido {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-entrada {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-fondo,
+  .pokedex {
+    animation: none;
+  }
+
+  /* Se mantiene el fundido, pero sin zoom ni desenfoque. */
+  .grito {
+    animation: grito-simple 1.8s ease forwards;
+  }
+}
+
+@keyframes grito-simple {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* En reposo la tarjeta es solo la pokébola cerrada. Sin overflow: al abrirse,
+   el Pokémon y su ficha tienen que poder salirse del círculo. */
+.card {
+  position: relative;
+  cursor: pointer;
+  /* Permite dimensionar la ficha en cqw, proporcional al tamaño del círculo. */
+  container-type: size;
+  aspect-ratio: 1;
+  color: var(--text);
+}
+
+/* Abierta se superpone a las tarjetas vecinas del catálogo. */
+.card:hover,
+.card:focus-within {
+  z-index: 10;
+}
+
+/* --- La pokébola, en dos piezas que se separan al abrirse --- */
+
+.bola {
+  position: absolute;
+  inset: 0;
+  /* Por encima de la sombra de contacto, que es el último hijo de la
+     tarjeta y si no se pintaría sobre la mitad inferior de la bola. */
+  z-index: 1;
+  /* La sombra sigue el contorno de cada pieza, también al abrirse. */
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.32));
+  transition: filter 0.4s ease;
+}
+
+.card:hover .bola,
+.card:focus-within .bola {
+  filter: drop-shadow(0 16px 16px rgba(0, 0, 0, 0.35));
+}
+
+/* Sombra de contacto contra el suelo. */
+.card::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -3%;
+  z-index: 0;
+  width: 68%;
+  height: 7%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  filter: blur(7px);
+  transition: width 0.4s ease, opacity 0.4s ease;
+}
+
+.card:hover::after,
+.card:focus-within::after {
+  width: 80%;
+  opacity: 0.75;
+}
+
+/* Mitad roja: la franja negra la marca su borde inferior. */
+.bola-tapa {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  z-index: 2;
+  /* Degradado esférico: luz arriba a la izquierda, sombra en el borde. */
+  background: radial-gradient(
+    circle at 32% 22%,
+    #ff5d5d 0%,
+    var(--surface) 42%,
+    #b31010 100%
+  );
+  border: 3px solid var(--border);
+  border-bottom-width: 16px;
+  /* Media elipse: junto con la base forma el círculo. */
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  transform-origin: 50% 100%;
+  transition: transform 0.4s cubic-bezier(0.34, 1.25, 0.5, 1),
+    border-radius 0.4s ease;
+}
+
+/* La tapa se levanta e inclina, como la cúpula abierta de la pokébola. */
+.card:hover .bola-tapa,
+.card:focus-within .bola-tapa {
+  transform: translateY(-46%) rotate(-7deg);
+  border-radius: 50% 50% 45% 45% / 100% 100% 26% 26%;
+}
+
+.bola-base {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  z-index: 1;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 34% 18%,
+    #ffffff 0%,
+    #f2f2f2 55%,
+    #d2d2d2 100%
+  );
+  border: 3px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  transition: transform 0.4s cubic-bezier(0.34, 1.25, 0.5, 1);
+}
+
+.card:hover .bola-base,
+.card:focus-within .bola-base {
+  transform: translateY(7%);
+}
+
+/* Interior del cuenco: solo se ve cuando la tapa ya no lo cubre. */
+.bola-base::after {
+  content: '';
+  position: absolute;
+  top: -16%;
+  left: 3%;
+  right: 3%;
+  height: 42%;
+  border-radius: 50%;
+  background: #e6e6e6;
+  border: 3px solid var(--border);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.card:hover .bola-base::after,
+.card:focus-within .bola-base::after {
+  opacity: 1;
+}
+
+/* Reflejo de luz de la tapa, sobre los círculos de la Master Ball. */
+.bola-brillo {
+  position: absolute;
+  top: 16%;
+  left: 17%;
+  z-index: 1;
+  width: 26%;
+  height: 34%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  transform: rotate(-28deg);
+  filter: blur(1px);
+}
+
+/* Botón central: viaja con la tapa, montado sobre la franja negra. */
+.bola-boton {
+  position: absolute;
+  /* Los offsets parten del borde interior: hay que descontar la franja
+     negra de 16px para que el botón quede centrado en ella. */
+  bottom: -50px;
+  bottom: calc(-15cqw - 16px);
+  left: 50%;
+  width: 69px;
+  width: 30cqw;
+  height: 69px;
+  height: 30cqw;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  /* Sin borde: el negro del botón se funde con la franja, como en la bola real. */
+  background: var(--border);
+  display: grid;
+  place-items: center;
+}
+
+.bola-boton::after {
+  content: '';
+  width: 41px;
+  width: 18cqw;
+  height: 41px;
+  height: 18cqw;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--border);
+}
+
+/* --- Master Ball (tarjetas favoritas) --- */
+
+.card.master .bola-tapa {
+  background: radial-gradient(
+    circle at 32% 22%,
+    #8b7bc4 0%,
+    var(--master) 42%,
+    #4b3f78 100%
+  );
+}
+
+/* Los dos círculos magenta. Van holgados dentro de la curva de la tapa,
+   que no recorta a sus hijos. */
+.card.master .bola-tapa::before,
+.card.master .bola-tapa::after {
+  content: '';
+  position: absolute;
+  top: 30%;
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--master-punto);
+}
+
+.card.master .bola-tapa::before {
+  left: 16%;
+}
+
+.card.master .bola-tapa::after {
+  right: 16%;
+}
+
+.master-m {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* --- Ficha del Pokémon (se revela al hacer hover) --- */
+
+/* El Pokémon emerge del centro de la bola y queda sobresaliendo por arriba.
+   En cada par de valores, el px es el respaldo si el navegador no soporta
+   unidades de contenedor; el cqw hace que todo escale con el círculo. */
+.card-img {
+  position: absolute;
+  left: 50%;
+  /* Centrado sobre la bola, ligeramente por encima de su eje. */
+  top: 42%;
+  z-index: 4;
+  width: 104%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transform: translate(-50%, -14%) scale(0.5);
+  opacity: 0;
+  pointer-events: none;
+  /* Dos capas: una difusa que lo separa del fondo y otra corta y densa
+     pegada a la silueta. */
+  filter: drop-shadow(0 18px 16px rgba(0, 0, 0, 0.38))
+    drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3));
+  transition: transform 0.45s cubic-bezier(0.34, 1.35, 0.5, 1) 0.06s,
+    opacity 0.3s ease 0.06s;
+}
+
+.card:hover .card-img,
+.card:focus-within .card-img,
+.card.abierta .card-img {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Único dato visible con la bola abierta: el nombre, en una placa que sale
+   de la mitad inferior. Las características se ven al hacer clic. */
+.card-nombre {
+  position: absolute;
+  /* Bajo la bola: con el Pokémon centrado y grande, dentro quedaría tapado. */
+  top: 92%;
+  left: 50%;
+  z-index: 3;
+  max-width: 88%;
+  padding: 0.35rem 0.85rem;
+  background: #ffffff;
+  border: 3px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.18);
+  font-size: 1rem;
+  font-size: clamp(0.85rem, 7cqw, 1.35rem);
+  text-transform: capitalize;
+  text-align: center;
+  color: var(--text);
+  transform: translate(-50%, 10%) scale(0.9);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.4s cubic-bezier(0.34, 1.25, 0.5, 1) 0.12s,
+    opacity 0.28s ease 0.12s, visibility 0.28s ease 0.12s;
+}
+
+.card:hover .card-nombre,
+.card:focus-within .card-nombre,
+.card.abierta .card-nombre {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* --- Modo "Mostrar todo": sin pokébola, solo el Pokémon y su nombre --- */
+
+.card.abierta .bola,
+.card.abierta::after {
+  display: none;
+}
+
+/* Sin la bola detrás, el Pokémon puede ocupar toda la tarjeta. */
+.card.abierta .card-img {
+  top: 44%;
+  width: 92%;
+}
+
+.card.abierta .card-nombre {
+  top: 88%;
+}
+
+/* --- Tipos y estadísticas (solo dentro del modal) --- */
+
+.tipos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 1rem;
+}
+
+.tipo {
+  font-size: 0.75rem;
+  text-transform: capitalize;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--border);
+  color: #ffffff;
+  border: 1px solid var(--border);
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: 68px 1fr 28px;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.stat-label {
+  color: var(--muted);
+}
+
+.stat-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #f0f0f0;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.stat-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.stat-value {
+  text-align: right;
+  color: var(--text);
+}
+
+/* --- Cadena evolutiva (dentro de la pantalla LCD) --- */
+
+.evo-cargando {
+  margin-top: 0.9rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.evo-bloque {
+  margin-top: 0.9rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed rgba(17, 17, 17, 0.35);
+}
+
+.evo-titulo {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+/* La cadena avanza de izquierda a derecha; si no cabe, salta de línea
+   en vez de desbordar la pantalla. */
+.evoluciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+/* Un nivel puede tener varias ramas: Eevee llega a ocho. Como la cadena
+   ya ocupa el eje horizontal, las ramas se apilan hacia abajo, y el
+   max-height las reparte en varias columnas cuando son muchas. */
+.evo-nivel {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  max-height: 210px;
+  gap: 0.35rem;
+}
+
+.evo-flecha {
+  font-size: 0.65rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.evo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 58px;
+  flex: none;
+  text-align: center;
+}
+
+.evo img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.evo-nombre {
+  font-size: 0.65rem;
+  text-transform: capitalize;
+  line-height: 1.2;
+  /* Los nombres largos no deben ensanchar la columna. */
+  overflow-wrap: anywhere;
+}
+
+.evo-motivo {
+  font-size: 0.6rem;
+  text-transform: capitalize;
+  color: var(--muted);
+}
+
+/* El Pokémon abierto se distingue del resto de la cadena. */
+.evo-actual .evo-nombre {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.evo-actual img {
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 2px var(--border);
+}
+
+/* Sin animación de apertura: la ficha aparece y desaparece sin más. */
+@media (prefers-reduced-motion: reduce) {
+  .bola-tapa,
+  .bola-base,
+  .bola-base::after,
+  .card-img,
+  .card-nombre,
+  .btn-favorito {
+    transition: none;
+  }
+
+  .card:hover .bola-tapa,
+  .card:focus-within .bola-tapa {
+    transform: translateY(-46%);
+  }
+}
+
+/* En pantallas táctiles no hay hover que abra la bola, así que la tarjeta
+   vuelve a ser rectangular: se oculta la pokébola y la ficha queda fija. */
+@media (hover: none) {
+  .card {
+    container-type: normal;
+    aspect-ratio: auto;
+    background: #ffffff;
+    border: 3px solid var(--border);
+    border-radius: 16px;
+    padding: 1rem 0 1.25rem;
+  }
+
+  .bola {
+    display: none;
+  }
+
+  .card-img {
+    position: static;
+    display: block;
+    width: 150px;
+    height: 150px;
+    margin: 0 auto;
+    transform: none;
+    opacity: 1;
+    filter: none;
+  }
+
+  .card-nombre {
+    position: static;
+    max-width: none;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 1.25rem;
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .btn-favorito {
+    top: 0.6rem;
+    left: 0.6rem;
+    width: 34px;
+    height: 34px;
+    font-size: 1.2rem;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* --- Ajustes por ancho de pantalla --- */
+
+/* Ninguna imagen desborda su contenedor por ancha que sea. */
+img {
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  /* El buscador deja de estar alineado a la derecha y ocupa la fila:
+     el input crece y el botón se queda con su ancho. */
+  .busqueda {
+    justify-content: stretch;
+  }
+
+  .campo-busqueda {
+    flex: 1 1 8rem;
+    width: auto;
+  }
+
+  .icono-pokegear {
+    width: 44px;
+  }
+
+  /* Con las pestañas envueltas, empujar las acciones a la derecha dejaba
+     un hueco raro; en móvil siguen el flujo normal. */
+  .acciones {
+    margin-left: 0;
+  }
+
+  .sesion {
+    font-size: 0.85rem;
+  }
+
+  .login-card {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .catalogo {
+    gap: 1rem;
+  }
+
+  /* Se aprieta el espaciado para que quepan las tres columnas. */
+  .comparador {
+    padding: 0.85rem 0.75rem 1rem;
+  }
+
+  .comparador-tabla {
+    gap: 0.4rem 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .paginacion {
+    gap: 0.6rem;
+  }
+
+  .paginacion button {
+    padding: 0.45rem 0.7rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Móviles estrechos: la paginación es lo primero que se rompe, porque
+   son muchos botones pequeños en una fila. */
+@media (max-width: 400px) {
+  .paginacion {
+    /* Anterior / Siguiente arriba, los números debajo ocupando el ancho. */
+    flex-direction: column;
+  }
+
+  .paginas {
+    order: -1;
+    justify-content: center;
+  }
+
+  .filtro {
+    font-size: 0.8rem;
+    padding: 0.3rem 0.6rem 0.3rem 0.4rem;
+  }
+
+  .filtro img {
+    width: 22px;
+    height: 22px;
+  }
+}

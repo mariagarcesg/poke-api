@@ -1,0 +1,13 @@
+node_modules
+dist
+.vite
+*.local
+
+# Configuración local: se versiona .env.example, no el .env real
+.env
+!.env.example
+
+# Backend (api/)
+.venv
+__pycache__
+*.pyc
